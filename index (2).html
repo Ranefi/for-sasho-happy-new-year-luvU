@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Для Саши, цветочке</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #08040a;
+      color: #ffd6e7;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ambient background glow */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(255, 70, 140, 0.16) 0%, rgba(120, 20, 70, 0.06) 35%, transparent 65%),
+        radial-gradient(circle at 50% 85%, rgba(90, 30, 120, 0.12) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top typing header */
+    .header {
+      position: relative;
+      z-index: 2;
+      padding-top: max(18px, env(safe-area-inset-top));
+      text-align: center;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .title {
+      font-size: clamp(18px, 4.8vw, 24px);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: #ffb8d6;
+      text-shadow: 0 0 12px rgba(255, 92, 160, 0.65), 0 0 28px rgba(255, 40, 120, 0.35);
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: #ff77b7;
+      margin-left: 4px;
+      vertical-align: middle;
+      box-shadow: 0 0 8px #ff77b7;
+      animation: blink 0.8s steps(1) infinite;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    /* Center ASCII Canvas */
+    .stage {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Bottom macOS code window */
+    .editor-wrap {
+      position: relative;
+      z-index: 2;
+      width: min(92vw, 460px);
+      margin-bottom: max(14px, env(safe-area-inset-bottom));
+      border-radius: 12px;
+      background: rgba(18, 12, 22, 0.82);
+      border: 1px solid rgba(255, 130, 185, 0.22);
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 64, 140, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      overflow: hidden;
+    }
+
+    .editor-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+    .dot.r { background: #ff5f56; }
+    .dot.y { background: #ffbd2e; }
+    .dot.g { background: #27c93f; }
+
+    .filename {
+      margin-left: 8px;
+      font-size: 11px;
+      color: rgba(255, 210, 230, 0.65);
+      letter-spacing: 0.04em;
+    }
+
+    .code-viewport {
+      height: 112px;
+      overflow: hidden;
+      padding: 8px 12px;
+      position: relative;
+      mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 85%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 85%, transparent 100%);
+    }
+
+    .code-content {
+      font-size: 11px;
+      line-height: 1.5;
+      white-space: pre;
+      color: #c8b8d8;
+      will-change: transform;
+    }
+
+    .kw { color: #ff79c6; }
+    .fn { color: #8be9fd; }
+    .num { color: #bd93f9; }
+    .str { color: #f1fa8c; }
+    .cm { color: #6e5e7e; font-style: italic; }
+
+    .hint {
+      position: absolute;
+      bottom: 8px;
+      right: 12px;
+      font-size: 9px;
+      color: rgba(255, 180, 210, 0.35);
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <div class="header">
+    <div class="title"><span id="typed"></span><span class="cursor"></span></div>
+  </div>
+
+  <div class="stage" id="stage">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div class="editor-wrap">
+    <div class="editor-bar">
+      <span class="dot r"></span>
+      <span class="dot y"></span>
+      <span class="dot g"></span>
+      <span class="filename">bloom.py</span>
+    </div>
+    <div class="code-viewport">
+      <div class="code-content" id="codeScroll"></div>
+    </div>
+    <div class="hint">tap to restart</div>
+  </div>
+
+  <script>
+    // Telegram WebApp Init
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#08040a');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#08040a');
+    }
+
+    // Typing effect
+    const titleText = 'Для Саши, цветочке';
+    const typedEl = document.getElementById('typed');
+    let typeIdx = 0;
+
+    function typeNext() {
+      if (typeIdx <= titleText.length) {
+        typedEl.textContent = titleText.slice(0, typeIdx);
+        typeIdx++;
+        setTimeout(typeNext, typeIdx === 1 ? 300 : 85);
+      }
+    }
+    typeNext();
+
+    // Scrolling code snippet (matches bloom.py aesthetic)
+    const codeLines = [
+      `<span class="cm"># 3D ASCII Rose Renderer</span>`,
+      `<span class="kw">import</span> math, time`,
+      ``,
+      `<span class="kw">CHARS</span> = <span class="str">" .:-=+*#%@"</span>`,
+      `<span class="kw">PETAL_LAYERS</span> = <span class="num">5</span>`,
+      ``,
+      `<span class="kw">def</span> <span class="fn">bloom_surface</span>(u, v, t):`,
+      `    open_k = math.sin(min(t / <span class="num">4.5</span>, <span class="num">1.0</span>) * <span class="num">1.57</span>)`,
+      `    r = (<span class="num">0.45</span> + <span class="num">0.9</span> * open_k) * math.sin(v)`,
+      `    wave = <span class="num">0.18</span> * math.sin(<span class="num">5.0</span> * u + v * <span class="num">2.0</span>)`,
+      `    x = (r + wave) * math.cos(u)`,
+      `    y = (r + wave) * math.sin(u)`,
+      `    z = math.cos(v) * (<span class="num">1.1</span> - <span class="num">0.55</span> * open_k)`,
+      `    <span class="kw">return</span> x, y, z`,
+      ``,
+      `<span class="kw">def</span> <span class="fn">shade</span>(nx, ny, nz):`,
+      `    diff = max(<span class="num">0.0</span>, nx*<span class="num">0.4</span> + ny*<span class="num">0.6</span> + nz*<span class="num">0.7</span>)`,
+      `    rim = (<span class="num">1.0</span> - abs(nz)) ** <span class="num">2.0</span>`,
+      `    <span class="kw">return</span> min(<span class="num">1.0</span>, diff * <span class="num">0.85</span> + rim * <span class="num">0.45</span>)`,
+      ``,
+      `<span class="kw">def</span> <span class="fn">dissolve</span>(particles, dt):`,
+      `    <span class="kw">for</span> p <span class="kw">in</span> particles:`,
+      `        p.x += p.vx * dt`,
+      `        p.y += p.vy * dt - <span class="num">0.3</span> * dt`,
+      `        p.alpha *= <span class="num">0.96</span>`,
+      ``,
+      `<span class="cm"># For Sasha with love &lt;3</span>`
+    ];
+    const codeEl = document.getElementById('codeScroll');
+    codeEl.innerHTML = [...codeLines, ...codeLines].join('
+');
+    let scrollY = 0;
+
+    // 3D ASCII Rose Canvas
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const stage = document.getElementById('stage');
+
+    const CHARS = ' .:-=+*#%@';
+    let W = 0, H = 0, dpr = 1;
+    let cols = 72, rows = 44;
+    let cellW = 8, cellH = 11;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = stage.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.max(1, Math.floor(W * dpr));
+      canvas.height = Math.max(1, Math.floor(H * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const targetFont = Math.max(8, Math.min(13, Math.floor(Math.min(W / 54, H / 34))));
+      cellW = targetFont * 0.72;
+      cellH = targetFont * 1.05;
+      cols = Math.max(40, Math.floor(W / cellW));
+      rows = Math.max(26, Math.floor(H / cellH));
+      ctx.font = `600 ${targetFont}px "Courier New", monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Cycle timing
+    const CYCLE_DURATION = 13.8; // seconds
+    const DISSOLVE_START = 10.6;
+    let startTime = performance.now();
+    let particles = [];
+    let dissolved = false;
+
+    function restartCycle() {
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.impactOccurred('light');
+      }
+      startTime = performance.now();
+      particles = [];
+      dissolved = false;
+      typeIdx = 0;
+      typedEl.textContent = '';
+      typeNext();
+    }
+
+    canvas.addEventListener('click', restartCycle);
+
+    // Pre-generate gentle ambient background sparkles
+    const bgStars = Array.from({ length: 42 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      s: Math.random() * 1.6 + 0.4,
+      p: Math.random() * Math.PI * 2,
+      sp: Math.random() * 1.5 + 0.6
+    }));
+
+    function spawnParticlesFromGrid(charGrid, lumGrid, hueGrid) {
+      particles = [];
+      const offsetX = (W - cols * cellW) * 0.5;
+      const offsetY = (H - rows * cellH) * 0.5;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const idx = r * cols + c;
+          const ch = charGrid[idx];
+          if (!ch || ch === ' ') continue;
+          const px = offsetX + (c + 0.5) * cellW;
+          const py = offsetY + (r + 0.5) * cellH;
+          const dx = px - W * 0.5;
+          const dy = py - H * 0.5;
+          const dist = Math.hypot(dx, dy) + 1;
+          const speed = 18 + Math.random() * 68;
+          particles.push({
+            x: px,
+            y: py,
+            vx: (dx / dist) * speed + (Math.random() - 0.5) * 40,
+            vy: (dy / dist) * speed - 18 - Math.random() * 35,
+            ch,
+            lum: lumGrid[idx],
+            hue: hueGrid[idx],
+            life: 1.0,
+            decay: 0.3 + Math.random() * 0.45
+          });
+        }
+      }
+    }
+
+    function render(now) {
+      const elapsed = (now - startTime) / 1000;
+      const t = elapsed % CYCLE_DURATION;
+
+      // Reset on natural loop
+      if (elapsed > CYCLE_DURATION) {
+        startTime = now;
+        particles = [];
+        dissolved = false;
+      }
+
+      // Smoothly scroll code window
+      scrollY = (scrollY + 0.35) % (codeEl.scrollHeight * 0.5 || 400);
+      codeEl.style.transform = `translateY(-${scrollY}px)`;
+
+      // Clear background
+      ctx.clearRect(0, 0, W, H);
+
+      // Ambient stars
+      for (const st of bgStars) {
+        const a = 0.12 + 0.18 * (0.5 + 0.5 * Math.sin(now * 0.001 * st.sp + st.p));
+        ctx.fillStyle = `rgba(255, 165, 210, ${a})`;
+        ctx.fillRect(st.x * W, st.y * H, st.s, st.s);
+      }
+
+      // Bloom & rotation parameters
+      const bloomProgress = Math.min(1, t / 4.2);
+      const bloom = 1 - Math.pow(1 - bloomProgress, 3); // easeOutCubic
+      const rotY = t * 0.65;
+      const rotX = -0.32 + Math.sin(t * 0.45) * 0.12;
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+
+      const scale = Math.min(W, H) * 0.32 * (0.45 + 0.55 * bloom);
+      const zBuf = new Float32Array(cols * rows);
+      zBuf.fill(-999);
+      const charGrid = new Array(cols * rows).fill(' ');
+      const lumGrid = new Float32Array(cols * rows);
+      const hueGrid = new Float32Array(cols * rows);
+
+      const offsetX = (W - cols * cellW) * 0.5;
+      const offsetY = (H - rows * cellH) * 0.5;
+
+      // Build 3D Rose (layered petals + stem + leaves)
+      const layers = 5;
+      for (let l = 0; l < layers; l++) {
+        const layerRatio = (l + 1) / layers;
+        const petals = 5 + (l % 2);
+        const layerOpen = bloom * (0.35 + 0.85 * layerRatio);
+        const radiusBase = 0.32 + layerRatio * 0.88;
+        const uSteps = 78;
+        const vSteps = 18;
+
+        for (let iu = 0; iu < uSteps; iu++) {
+          const u = (iu / uSteps) * Math.PI * 2;
+          const petalWave = Math.abs(Math.sin(petals * 0.5 * u + l * 1.15));
+          const petalCurl = Math.pow(petalWave, 0.72);
+
+          for (let iv = 0; iv < vSteps; iv++) {
+            const v = iv / (vSteps - 1);
+            const r = radiusBase * (0.28 + 0.72 * Math.sin(v * Math.PI * 0.58)) * (0.78 + 0.32 * petalCurl);
+            const openAngle = layerOpen * (0.45 + 0.95 * v * petalCurl);
+
+            let x = r * Math.cos(u) * (0.55 + 0.65 * openAngle);
+            let z = r * Math.sin(u) * (0.55 + 0.65 * openAngle);
+            let y = -0.35 + (1 - v) * 0.85 * (1 - 0.35 * layerRatio) - Math.pow(v, 2.2) * 0.38 * openAngle;
+
+            // Rotate X then Y
+            const ry1 = y * cosX - z * sinX;
+            const rz1 = y * sinX + z * cosX;
+            const rx2 = x * cosY + rz1 * sinY;
+            const rz2 = -x * sinY + rz1 * cosY;
+
+            const depth = 3.2 - rz2;
+            if (depth <= 0.2) continue;
+
+            const px = W * 0.5 + (rx2 * scale) / (depth * 0.42);
+            const py = H * 0.45 + (ry1 * scale) / (depth * 0.42);
+
+            const c = Math.floor((px - offsetX) / cellW);
+            const row = Math.floor((py - offsetY) / cellH);
+            if (c < 0 || c >= cols || row < 0 || row >= rows) continue;
+
+            const idx = row * cols + c;
+            if (rz2 > zBuf[idx]) {
+              zBuf[idx] = rz2;
+              const nx = Math.cos(u) * cosY + Math.sin(u) * sinY;
+              const ny = -0.3 + v * 0.7;
+              const nz = -Math.cos(u) * sinY + Math.sin(u) * cosY;
+              const diff = Math.max(0.1, (nx * 0.35 + ny * 0.55 + nz * 0.75));
+              const rim = Math.pow(1 - Math.min(1, Math.abs(rz2) * 0.65), 2);
+              const lum = Math.min(1, diff * 0.72 + rim * 0.42 + (1 - v) * 0.12);
+              const chIdx = Math.min(CHARS.length - 1, Math.floor(lum * (CHARS.length - 1)));
+              charGrid[idx] = CHARS[chIdx];
+              lumGrid[idx] = lum;
+              hueGrid[idx] = 328 + layerRatio * 24 + Math.sin(t * 1.4 + u) * 10; // Rose pink to soft magenta
+            }
+          }
+        }
+      }
+
+      // Stem
+      for (let i = 0; i < 28; i++) {
+        const s = i / 27;
+        const x = Math.sin(s * 3.1) * 0.08;
+        const y = 0.28 + s * 1.35 * bloom;
+        const z = Math.cos(s * 2.2) * 0.05;
+
+        const ry1 = y * cosX - z * sinX;
+        const rz1 = y * sinX + z * cosX;
+        const rx2 = x * cosY + rz1 * sinY;
+        const rz2 = -x * sinY + rz1 * cosY;
+        const depth = 3.2 - rz2;
+
+        const px = W * 0.5 + (rx2 * scale) / (depth * 0.42);
+        const py = H * 0.45 + (ry1 * scale) / (depth * 0.42);
+        const c = Math.floor((px - offsetX) / cellW);
+        const row = Math.floor((py - offsetY) / cellH);
+        if (c >= 0 && c < cols && row >= 0 && row < rows) {
+          const idx = row * cols + c;
+          if (rz2 > zBuf[idx]) {
+            zBuf[idx] = rz2;
+            charGrid[idx] = '|';
+            lumGrid[idx] = 0.62;
+            hueGrid[idx] = 142; // Soft emerald stem
+          }
+        }
+      }
+
+      if (t < DISSOLVE_START) {
+        // Draw rose ASCII
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            const ch = charGrid[idx];
+            if (ch === ' ') continue;
+            const lum = lumGrid[idx];
+            const hue = hueGrid[idx];
+            const px = offsetX + (c + 0.5) * cellW;
+            const py = offsetY + (r + 0.5) * cellH;
+            const light = hue < 200 ? 48 + lum * 20 : 54 + lum * 32;
+            const sat = hue < 200 ? 55 : 92;
+            ctx.fillStyle = `hsla(${hue}, ${sat}%, ${light}%, ${0.42 + lum * 0.58})`;
+            ctx.fillText(ch, px, py);
+          }
+        }
+      } else {
+        // Trigger particle dissolve once
+        if (!dissolved) {
+          spawnParticlesFromGrid(charGrid, lumGrid, hueGrid);
+          dissolved = true;
+        }
+        const dt = 0.016;
+        for (const p of particles) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.985;
+          p.vy *= 0.985;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) continue;
+          const light = p.hue < 200 ? 55 : 64 + p.lum * 25;
+          ctx.fillStyle = `hsla(${p.hue}, 95%, ${light}%, ${p.life * 0.95})`;
+          ctx.fillText(p.ch, p.x, p.y);
+        }
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
