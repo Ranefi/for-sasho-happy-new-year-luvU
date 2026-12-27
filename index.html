@@ -9,7 +9,7 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #08040a; color: #ffd6e7;
+      background: #090307; color: #ffd6e7;
       font-family: 'Courier New', Courier, monospace;
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
       user-select: none; -webkit-tap-highlight-color: transparent;
@@ -17,81 +17,57 @@
     .bg-glow {
       position: fixed; inset: 0; pointer-events: none; z-index: 0;
       background:
-        radial-gradient(circle at 50% 42%, rgba(255, 70, 140, 0.16) 0%, rgba(120, 20, 70, 0.06) 35%, transparent 65%),
-        radial-gradient(circle at 50% 85%, rgba(90, 30, 120, 0.12) 0%, transparent 55%);
+        radial-gradient(circle at 50% 48%, rgba(210, 35, 85, 0.22) 0%, rgba(105, 12, 42, 0.08) 42%, transparent 72%),
+        radial-gradient(circle at 50% 85%, rgba(70, 15, 55, 0.16) 0%, transparent 60%);
     }
     .header {
       position: relative; z-index: 2;
-      padding-top: max(18px, env(safe-area-inset-top));
-      text-align: center; min-height: 54px;
+      padding-top: max(22px, env(safe-area-inset-top));
+      text-align: center; min-height: 64px;
       display: flex; align-items: center; justify-content: center;
     }
     .title {
-      font-size: clamp(18px, 4.8vw, 24px); font-weight: 600; letter-spacing: 0.06em;
-      color: #ffb8d6; text-shadow: 0 0 12px rgba(255, 92, 160, 0.65), 0 0 28px rgba(255, 40, 120, 0.35);
+      font-size: clamp(19px, 5vw, 26px); font-weight: 600; letter-spacing: 0.06em;
+      color: #ffd1e3;
+      text-shadow: 0 0 14px rgba(255, 70, 130, 0.65), 0 0 32px rgba(190, 20, 75, 0.35);
     }
     .cursor {
-      display: inline-block; width: 2px; height: 1.1em; background: #ff77b7;
-      margin-left: 4px; vertical-align: middle; box-shadow: 0 0 8px #ff77b7;
-      animation: blink 0.8s steps(1) infinite;
+      display: inline-block; width: 2px; height: 1.05em; background: #ff7ab2;
+      margin-left: 4px; vertical-align: middle; box-shadow: 0 0 10px #ff7ab2;
+      animation: blink 0.85s steps(1) infinite;
     }
     @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
     .stage {
       position: relative; z-index: 1; flex: 1; width: 100%;
       display: flex; align-items: center; justify-content: center; overflow: hidden;
+      cursor: pointer;
     }
     canvas { display: block; width: 100%; height: 100%; }
-    .editor-wrap {
-      position: relative; z-index: 2; width: min(92vw, 460px);
-      margin-bottom: max(14px, env(safe-area-inset-bottom));
-      border-radius: 12px; background: rgba(18, 12, 22, 0.82);
-      border: 1px solid rgba(255, 130, 185, 0.22);
-      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 64, 140, 0.08);
-      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow: hidden;
+    .hint {
+      position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 2;
+      font-size: 10px; letter-spacing: 0.08em; color: rgba(255, 190, 215, 0.35);
+      pointer-events: none;
     }
-    .editor-bar {
-      display: flex; align-items: center; gap: 7px; padding: 8px 12px;
-      background: rgba(255, 255, 255, 0.04); border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .dot { width: 10px; height: 10px; border-radius: 50%; }
-    .dot.r { background: #ff5f56; } .dot.y { background: #ffbd2e; } .dot.g { background: #27c93f; }
-    .filename { margin-left: 8px; font-size: 11px; color: rgba(255, 210, 230, 0.65); letter-spacing: 0.04em; }
-    .code-viewport {
-      height: 112px; overflow: hidden; padding: 8px 12px; position: relative;
-      mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 85%, transparent 100%);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 18%, black 85%, transparent 100%);
-    }
-    .code-content { font-size: 11px; line-height: 1.5; white-space: pre; color: #c8b8d8; will-change: transform; }
-    .kw { color: #ff79c6; } .fn { color: #8be9fd; } .num { color: #bd93f9; } .str { color: #f1fa8c; } .cm { color: #6e5e7e; font-style: italic; }
-    .hint { position: absolute; bottom: 8px; right: 12px; font-size: 9px; color: rgba(255, 180, 210, 0.35); letter-spacing: 0.05em; }
   </style>
 </head>
 <body>
   <div class="bg-glow"></div>
-  <div class="header"><div class="title"><span id="typed"></span><span class="cursor"></span></div></div>
-  <div class="stage" id="stage"><canvas id="canvas"></canvas></div>
-  <div class="editor-wrap">
-    <div class="editor-bar">
-      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-      <span class="filename">bloom.py</span>
-    </div>
-    <div class="code-viewport"><div class="code-content" id="codeScroll"></div></div>
-    <div class="hint">tap to restart</div>
+  <div class="header">
+    <div class="title"><span id="typed"></span><span class="cursor"></span></div>
   </div>
+  <div class="stage" id="stage">
+    <canvas id="canvas"></canvas>
+  </div>
+  <div class="hint">tap to restart</div>
 
   <script>
-    window.addEventListener('error', (e) => {
-      const el = document.getElementById('typed');
-      if (el && !el.textContent) el.textContent = 'ERR: ' + (e.message || 'script');
-    });
-
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {
       try {
         tg.ready();
         tg.expand();
-        if (tg.setHeaderColor) tg.setHeaderColor('#08040a');
-        if (tg.setBackgroundColor) tg.setBackgroundColor('#08040a');
+        tg.setHeaderColor && tg.setHeaderColor('#090307');
+        tg.setBackgroundColor && tg.setBackgroundColor('#090307');
       } catch (_) {}
     }
 
@@ -104,92 +80,289 @@
       if (typeIdx <= titleText.length) {
         typedEl.textContent = titleText.slice(0, typeIdx);
         typeIdx++;
-        typeTimer = setTimeout(typeNext, typeIdx === 1 ? 250 : 80);
+        typeTimer = setTimeout(typeNext, typeIdx === 1 ? 260 : 85);
       }
     }
     typeNext();
 
-    const codeLines = [
-      '<span class="cm"># 3D ASCII Rose Renderer</span>',
-      '<span class="kw">import</span> math, time',
-      '',
-      '<span class="kw">CHARS</span> = <span class="str">" .:-=+*#%@"</span>',
-      '<span class="kw">PETAL_LAYERS</span> = <span class="num">5</span>',
-      '',
-      '<span class="kw">def</span> <span class="fn">bloom_surface</span>(u, v, t):',
-      '    open_k = math.sin(min(t / <span class="num">4.5</span>, <span class="num">1.0</span>) * <span class="num">1.57</span>)',
-      '    r = (<span class="num">0.45</span> + <span class="num">0.9</span> * open_k) * math.sin(v)',
-      '    wave = <span class="num">0.18</span> * math.sin(<span class="num">5.0</span> * u + v * <span class="num">2.0</span>)',
-      '    <span class="kw">return</span> r * math.cos(u), r * math.sin(u), math.cos(v)',
-      '',
-      '<span class="cm"># For Sasha with love &lt;3</span>'
-    ];
-    const codeEl = document.getElementById('codeScroll');
-    codeEl.innerHTML = codeLines.concat(codeLines).join('\n');
-    let scrollY = 0;
-
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
+    const offCanvas = document.createElement('canvas');
+    const offCtx = offCanvas.getContext('2d');
     const stage = document.getElementById('stage');
+
     const CHARS = ' .:-=+*#%@';
-    let W = 360, H = 420, cols = 60, rows = 36, cellW = 8, cellH = 12;
+    const LAYERS = 6;
+    const CYCLE_DURATION = 14.2;
+    const DISSOLVE_START = 10.6;
+
+    let W = 360, H = 500, cols = 64, rows = 64, cellW = 7, cellH = 9, fontSize = 8;
+    let startTime = performance.now();
+    let lastFrame = startTime;
+    let particles = [];
+    let dissolved = false;
+
+    const bokeh = Array.from({ length: 18 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 8 + Math.random() * 26,
+      a: 0.025 + Math.random() * 0.06,
+      vx: (Math.random() - 0.5) * 0.015,
+      vy: -0.008 - Math.random() * 0.018,
+      phase: Math.random() * Math.PI * 2
+    }));
 
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = stage.getBoundingClientRect();
       W = Math.max(240, rect.width || window.innerWidth);
-      H = Math.max(240, rect.height || window.innerHeight * 0.6);
+      H = Math.max(240, rect.height || window.innerHeight * 0.8);
+
       canvas.width = Math.floor(W * dpr);
       canvas.height = Math.floor(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const targetFont = Math.max(8, Math.min(13, Math.floor(Math.min(W / 52, H / 34))));
-      cellW = targetFont * 0.72;
-      cellH = targetFont * 1.05;
-      cols = Math.max(36, Math.floor(W / cellW));
-      rows = Math.max(24, Math.floor(H / cellH));
-      ctx.font = '600 ' + targetFont + 'px "Courier New", monospace';
+      offCanvas.width = Math.floor(W * 0.5);
+      offCanvas.height = Math.floor(H * 0.5);
+
+      const minDim = Math.min(W, H * 0.92);
+      fontSize = Math.max(6, Math.min(10, Math.floor(minDim / 56)));
+      cellW = fontSize * 0.78;
+      cellH = fontSize * 0.96;
+      cols = Math.max(36, Math.floor((minDim * 0.96) / cellW));
+      rows = Math.max(36, Math.floor((minDim * 0.96) / cellH));
+
+      ctx.font = `600 ${fontSize}px "Courier New", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
     }
     window.addEventListener('resize', resize);
     resize();
 
-    const CYCLE_DURATION = 13.8;
-    const DISSOLVE_START = 10.6;
-    let startTime = performance.now();
-    let particles = [];
-    let dissolved = false;
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
+    }
 
     function restartCycle() {
-      try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light'); } catch (_) {}
+      try { tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light'); } catch (_) {}
       clearTimeout(typeTimer);
       startTime = performance.now();
+      lastFrame = startTime;
       particles = [];
       dissolved = false;
       typeIdx = 0;
       typedEl.textContent = '';
       typeNext();
     }
-    canvas.addEventListener('click', restartCycle);
+    stage.addEventListener('click', restartCycle);
 
-    const bgStars = Array.from({ length: 36 }, () => ({
-      x: Math.random(), y: Math.random(), s: Math.random() * 1.6 + 0.4,
-      p: Math.random() * Math.PI * 2, sp: Math.random() * 1.5 + 0.6
-    }));
+    function drawBokeh(t) {
+      for (const b of bokeh) {
+        b.x = (b.x + b.vx * 0.016 + 1) % 1;
+        b.y += b.vy * 0.016;
+        if (b.y < -0.15) { b.y = 1.15; b.x = Math.random(); }
 
-    function spawnParticlesFromGrid(charGrid, lumGrid, hueGrid) {
+        const px = b.x * W;
+        const py = b.y * H;
+        const pulse = 0.75 + 0.25 * Math.sin(t * 1.1 + b.phase);
+        const grad = ctx.createRadialGradient(px, py, 0, px, py, b.r);
+        grad.addColorStop(0, `rgba(255, 95, 145, ${b.a * pulse})`);
+        grad.addColorStop(1, 'rgba(140, 15, 55, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function renderRose(t) {
+      const bloom = easeOutCubic((t - 0.5) / 4.8);
+      const zbuf = new Float32Array(cols * rows).fill(Infinity);
+      const grid = new Array(cols * rows).fill(null);
+
+      const scale = Math.min(W, H) * (0.20 + 0.17 * bloom);
+      const cx = cols * 0.5;
+      const cy = rows * 0.5;
+      const yaw = t * 0.48 + Math.sin(t * 0.7) * 0.18;
+      const pitch = 0.56 + Math.cos(t * 0.5) * 0.08;
+
+      const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+      const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+
+      const lx = -0.65, ly = -0.58, lz = 0.49;
+
+      for (let layer = 0; layer < LAYERS; layer++) {
+        const lf = layer / (LAYERS - 1);
+        const petals = 4 + Math.floor(lf * 3.5);
+        const layerOpen = easeOutCubic((bloom - lf * 0.14) / 0.86);
+        if (layerOpen <= 0.01) continue;
+
+        const uSteps = 26 + layer * 6;
+        const vSteps = 14 + layer * 3;
+        const baseR = (0.22 + lf * 0.92) * layerOpen;
+        const phiOffset = layer * 1.15;
+
+        for (let iv = 0; iv <= vSteps; iv++) {
+          const v = iv / vSteps;
+          const cup = Math.sin(v * Math.PI * 0.92);
+
+          for (let iu = 0; iu <= uSteps; iu++) {
+            const u = (iu / uSteps) * Math.PI * 2;
+            const petalWave = Math.pow(Math.abs(Math.sin(petals * 0.5 * u + phiOffset)), 0.72);
+            const r = baseR * (0.35 + 0.85 * petalWave) * (0.25 + 0.85 * cup);
+
+            const curl = (0.22 + 0.42 * lf) * Math.pow(v, 1.65) * layerOpen;
+            let x = r * Math.cos(u);
+            let z = r * Math.sin(u);
+            let y = (0.72 - v * 1.25) * (0.45 + 0.55 * layerOpen) - curl * (0.4 + 0.6 * petalWave);
+
+            // Rotate Y
+            const x1 = x * cosY - z * sinY;
+            const z1 = x * sinY + z * cosY;
+
+            // Rotate X (pitch)
+            const y2 = y * cosP - z1 * sinP;
+            const z2 = y * sinP + z1 * cosP;
+
+            const depth = 3.6 + z2;
+            const px = cx + (x1 / depth) * scale * 0.16;
+            const py = cy + (y2 / depth) * scale * 0.14;
+
+            const c = Math.round(px);
+            const rIdx = Math.round(py);
+            if (c < 0 || c >= cols || rIdx < 0 || rIdx >= rows) continue;
+
+            const idx = rIdx * cols + c;
+            if (depth >= zbuf[idx]) continue;
+            zbuf[idx] = depth;
+
+            // Approximate surface normal for shading
+            const nx = Math.cos(u) * 0.7 + (x1 * 0.25);
+            const nz = Math.sin(u) * 0.7 + (z2 * 0.25);
+            const ny = -0.55 + petalWave * 0.45;
+            const nLen = Math.hypot(nx, ny, nz) || 1;
+            const diff = Math.max(0, (nx * lx + ny * ly + nz * lz) / nLen);
+            const rim = Math.pow(1 - Math.abs(ny / nLen), 2.1) * 0.42;
+            const shade = Math.min(1, 0.14 + diff * 0.78 + rim * (0.4 + 0.6 * lf));
+
+            const charIdx = Math.min(CHARS.length - 1, Math.floor(shade * (CHARS.length - 0.01)));
+            const ch = CHARS[charIdx];
+            if (ch === ' ') continue;
+
+            const red = Math.round(135 + shade * 120);
+            const green = Math.round(14 + Math.pow(shade, 1.8) * 115 + (lf > 0.75 ? shade * 24 : 0));
+            const blue = Math.round(36 + Math.pow(shade, 1.5) * 112);
+            const alpha = 0.45 + shade * 0.55;
+
+            grid[idx] = { ch, color: `rgba(${red},${green},${blue},${alpha.toFixed(2)})`, shade };
+          }
+        }
+      }
+
+      return grid;
+    }
+
+    function spawnParticles(grid) {
       particles = [];
       const offsetX = (W - cols * cellW) * 0.5;
       const offsetY = (H - rows * cellH) * 0.5;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const idx = r * cols + c;
-          const ch = charGrid[idx];
-          if (!ch || ch === ' ') continue;
-          const px = offsetX + (c + 0.5) * cellW;
-          const py = offsetY + (r + 0.5) * cellH;
-          const dx = px - W * 0.5, dy = py - H * 0.5;
-          const dist = Math.hypot(dx, dy) + 1;
+          const cell = grid[r * cols + c];
+          if (!cell || Math.random() < 0.25) continue;
+          const x = offsetX + (c + 0.5) * cellW;
+          const y = offsetY + (r + 0.5) * cellH;
+          const angle = Math.atan2(y - H * 0.5, x - W * 0.5) + (Math.random() - 0.5) * 0.7;
           const speed = 18 + Math.random() * 68;
           particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 12,
+            ch: cell.ch,
+            color: cell.color,
+            phase: Math.random() * Math.PI * 2,
+            life: 1
+          });
+        }
+      }
+    }
+
+    function drawGrid(grid, alpha = 1) {
+      const offsetX = (W - cols * cellW) * 0.5;
+      const offsetY = (H - rows * cellH) * 0.5;
+
+      // Soft bloom pass via downsampled canvas
+      offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+      offCtx.fillStyle = `rgba(255, 55, 115, ${0.14 * alpha})`;
+      const sx = offCanvas.width / W;
+      const sy = offCanvas.height / H;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let r = 0; r < rows; r++) {
+        const py = offsetY + (r + 0.5) * cellH;
+        for (let c = 0; c < cols; c++) {
+          const cell = grid[r * cols + c];
+          if (!cell) continue;
+          const px = offsetX + (c + 0.5) * cellW;
+          ctx.fillStyle = cell.color;
+          ctx.fillText(cell.ch, px, py);
+          if (cell.shade > 0.55) {
+            offCtx.fillRect(px * sx - 2, py * sy - 2, 4, 4);
+          }
+        }
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.filter = 'blur(10px)';
+      ctx.globalAlpha = 0.65 * alpha;
+      ctx.drawImage(offCanvas, 0, 0, W, H);
+      ctx.restore();
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      const elapsed = (now - startTime) / 1000;
+      const t = elapsed % CYCLE_DURATION;
+
+      if (elapsed >= CYCLE_DURATION) {
+        startTime = now;
+        particles = [];
+        dissolved = false;
+      }
+
+      ctx.clearRect(0, 0, W, H);
+      drawBokeh(t);
+
+      if (t < DISSOLVE_START) {
+        const grid = renderRose(t);
+        drawGrid(grid, 1);
+      } else {
+        if (!dissolved) {
+          const grid = renderRose(DISSOLVE_START);
+          spawnParticles(grid);
+          dissolved = true;
+        }
+        const progress = (t - DISSOLVE_START) / (CYCLE_DURATION - DISSOLVE_START);
+        ctx.save();
+        for (const p of particles) {
+          p.vx *= 0.985;
+          p.x += p.vx * dt;
+          p.y += (p.vy + Math.sin(t * 3 + p.phase) * 16) * dt;
+          p.life = Math.max(0, 1 - progress * 1.15);
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.ch, p.x, p.y);
+        }
+        ctx.restore();
+      }
+
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
